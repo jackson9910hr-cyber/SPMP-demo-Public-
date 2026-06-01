@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPMP — Smart Project Management Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Source+Sans+3:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg-deep:#1a1e2e;--bg-primary:#20253a;--bg-secondary:#272d42;--bg-card:#2f3550;--bg-hover:#363d58;
+  --border:#404866;--border-light:#333a55;
+  --cyan:#00c8e8;--cyan-dim:rgba(0,200,232,.12);
+  --amber:#e8a000;--amber-dim:rgba(232,160,0,.12);
+  --green:#3fb950;--green-dim:rgba(63,185,80,.12);
+  --red:#f85149;--red-dim:rgba(248,81,73,.12);
+  --purple:#a371f7;--purple-dim:rgba(163,113,247,.12);
+  --blue:#58a6ff;--blue-dim:rgba(88,166,255,.12);
+  --t1:#e6edf3;--t2:#8b949e;--t3:#484f58;
+  --r:6px;--r2:10px;--sw:185px;
+  --fh:'Rajdhani',sans-serif;--fb:'Source Sans 3',sans-serif;--fm:'JetBrains Mono',monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg-deep);color:var(--t1);font-family:var(--fb);font-size:14px;line-height:1.5;overflow:hidden}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px}
+/* OVERLAY */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(4px);z-index:900;display:flex;align-items:center;justify-content:center}
+.overlay.hidden{display:none}
+.modal{background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--r2);padding:28px;width:520px;max-width:95vw;max-height:90vh;overflow-y:auto}
+.modal h2{font-family:var(--fh);font-size:20px;font-weight:700;letter-spacing:.5px;margin-bottom:6px}
+.modal .sub{color:var(--t2);font-size:13px;margin-bottom:20px}
+.modal label{display:block;color:var(--t2);font-size:11px;letter-spacing:.6px;text-transform:uppercase;margin-bottom:4px;margin-top:12px}
+.modal input,.modal textarea,.modal select{width:100%;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);color:var(--t1);font-family:var(--fb);font-size:13px;padding:8px 11px;outline:none;transition:border-color .15s}
+.modal input:focus,.modal textarea:focus,.modal select:focus{border-color:var(--cyan)}
+.modal textarea{resize:vertical;min-height:70px}
+.divider{height:1px;background:var(--border);margin:16px 0}
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:var(--r);font-family:var(--fh);font-size:13px;font-weight:600;letter-spacing:.4px;cursor:pointer;border:none;transition:all .15s;white-space:nowrap}
+.btn-primary{background:var(--cyan);color:#000}.btn-primary:hover{background:#33d6f0}
+.btn-secondary{background:var(--bg-card);color:var(--t1);border:1px solid var(--border)}.btn-secondary:hover{border-color:var(--cyan);color:var(--cyan)}
+.btn-danger{background:var(--red-dim);color:var(--red);border:1px solid var(--red)}.btn-danger:hover{background:var(--red);color:#fff}
+.btn-amber{background:var(--amber);color:#000}.btn-amber:hover{filter:brightness(1.1)}
+.btn-green{background:var(--green);color:#000}.btn-green:hover{filter:brightness(1.1)}
+.btn-ghost{background:transparent;color:var(--t2)}.btn-ghost:hover{color:var(--t1);background:var(--bg-hover)}
+.btn-sm{padding:4px 10px;font-size:11px}
+.btn-full{width:100%;justify-content:center}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+/* CONFIG */
+.cfg-tabs{display:flex;border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:18px}
+.cfg-tab{flex:1;padding:8px;text-align:center;cursor:pointer;font-size:13px;font-weight:500;color:var(--t2);background:var(--bg-card);transition:all .15s}
+.cfg-tab.active{background:var(--cyan);color:#000;font-weight:700}
+.cfg-pane{display:none}.cfg-pane.active{display:block}
+.demo-badge{display:inline-block;background:var(--amber-dim);color:var(--amber);border:1px solid var(--amber);border-radius:99px;font-size:10px;font-weight:700;padding:2px 8px;letter-spacing:.4px;margin-bottom:8px}
+/* LOGIN */
+#login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg-deep);position:relative;overflow:hidden}
+#login-screen::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 70% 60% at 30% 40%,rgba(0,200,232,.06) 0%,transparent 70%),radial-gradient(ellipse 60% 50% at 70% 70%,rgba(232,160,0,.04) 0%,transparent 70%)}
+.login-box{position:relative;z-index:1;width:400px;max-width:94vw}
+.login-logo{text-align:center;margin-bottom:28px}
+.login-logo .icon{width:48px;height:48px;background:var(--cyan);border-radius:10px;display:inline-grid;place-items:center;font-size:24px;margin-bottom:10px;box-shadow:0 0 28px rgba(0,200,232,.3)}
+.login-logo h1{font-family:var(--fh);font-size:26px;font-weight:700;letter-spacing:2px}
+.login-logo h1 span{color:var(--cyan)}
+.login-logo p{color:var(--t2);font-size:12px;margin-top:3px}
+.login-card{background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--r2);padding:24px}
+.mode-pill{display:flex;gap:3px;background:var(--bg-card);border-radius:var(--r);padding:3px;margin-bottom:18px}
+.mode-pill button{flex:1;padding:6px;border-radius:4px;border:none;cursor:pointer;font-size:12px;font-weight:600;transition:all .15s;background:transparent;color:var(--t2)}
+.mode-pill button.active{background:var(--bg-hover);color:var(--t1)}
+.login-err{background:var(--red-dim);border:1px solid var(--red);color:var(--red);border-radius:var(--r);padding:8px 11px;font-size:12px;margin-bottom:12px;display:none}
+/* APP SHELL */
+#app{display:flex;height:100vh}#app.hidden{display:none}
+/* SIDEBAR */
+#sidebar{width:var(--sw);background:var(--bg-secondary);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto}
+.sb-logo{padding:14px 12px 12px;border-bottom:1px solid var(--border-light);display:flex;align-items:center;gap:9px}
+.sb-logo .icon{width:28px;height:28px;background:var(--cyan);border-radius:6px;display:grid;place-items:center;font-size:14px;flex-shrink:0}
+.sb-logo .txt{font-family:var(--fh);font-size:16px;font-weight:700;letter-spacing:1px;line-height:1}
+.sb-logo .txt small{display:block;color:var(--t3);font-size:8px;letter-spacing:1.5px;font-family:var(--fb);text-transform:uppercase;margin-top:2px}
+.sb-user{padding:10px 12px;border-bottom:1px solid var(--border-light)}
+.sb-user .name{font-weight:600;font-size:12px}.sb-user .role{color:var(--t2);font-size:10px;letter-spacing:.3px}
+.mode-badge{display:inline-block;font-size:8px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;padding:2px 6px;border-radius:3px;margin-top:2px}
+.mode-badge.demo{background:var(--amber-dim);color:var(--amber)}.mode-badge.live{background:var(--green-dim);color:var(--green)}
+.sb-nav{flex:1;padding:8px}
+.nav-sec{font-size:9px;font-weight:700;letter-spacing:1.5px;color:var(--t3);text-transform:uppercase;padding:8px 8px 4px}
+.nav-item{display:flex;align-items:center;gap:8px;padding:8px 9px;border-radius:var(--r);cursor:pointer;transition:all .15s;color:var(--t2);font-size:12px;font-weight:500;margin-bottom:1px}
+.nav-item:hover{background:var(--bg-hover);color:var(--t1)}.nav-item.active{background:var(--cyan-dim);color:var(--cyan)}
+.nav-item .ni{font-size:14px;width:18px;text-align:center;flex-shrink:0}
+.nav-badge{margin-left:auto;background:var(--red);color:#fff;border-radius:99px;font-size:9px;font-weight:700;padding:1px 5px;font-family:var(--fm)}
+.sb-foot{padding:10px 8px;border-top:1px solid var(--border-light)}
+/* CTA FLOATING */
+.cta-float{position:fixed;bottom:20px;right:20px;z-index:500;background:var(--cyan);color:#000;border-radius:99px;padding:10px 20px;font-family:var(--fh);font-size:13px;font-weight:700;letter-spacing:.5px;cursor:pointer;box-shadow:0 4px 20px rgba(0,200,232,.35);transition:all .2s;border:none}
+.cta-float:hover{background:#33d6f0;transform:translateY(-2px)}
+/* MAIN */
+#main{flex:1;overflow-y:auto;background:var(--bg-primary)}
+.ph{padding:18px 24px 0;border-bottom:1px solid var(--border-light)}
+.ph h1{font-family:var(--fh);font-size:22px;font-weight:700;letter-spacing:.6px}
+.ph p{color:var(--t2);font-size:12px;padding-bottom:14px}
+.ph-row{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-bottom:14px}
+.pb{padding:20px 24px}
+/* BREADCRUMB */
+.breadcrumb{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--t2);margin-bottom:16px;flex-wrap:wrap}
+.breadcrumb .bc-link{color:var(--cyan);cursor:pointer}.breadcrumb .bc-link:hover{text-decoration:underline}
+.breadcrumb .bc-sep{color:var(--t3)}
+/* CARDS */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.kpi{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r2);padding:14px 16px;position:relative;overflow:hidden;transition:border-color .15s}
+.kpi:hover{border-color:var(--cyan)}
+.kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:var(--r2) var(--r2) 0 0}
+.kpi.c-cyan::after{background:var(--cyan)}.kpi.c-amber::after{background:var(--amber)}.kpi.c-green::after{background:var(--green)}.kpi.c-red::after{background:var(--red)}.kpi.c-blue::after{background:var(--blue)}
+.kpi-lbl{color:var(--t2);font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;margin-bottom:6px}
+.kpi-val{font-family:var(--fm);font-size:26px;font-weight:500;line-height:1;margin-bottom:4px}
+.kpi.c-cyan .kpi-val{color:var(--cyan)}.kpi.c-amber .kpi-val{color:var(--amber)}.kpi.c-green .kpi-val{color:var(--green)}.kpi.c-red .kpi-val{color:var(--red)}.kpi.c-blue .kpi-val{color:var(--blue)}
+.kpi-sub{font-size:11px;color:var(--t2)}
+/* GRID */
+.g2{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin-bottom:18px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden;margin-bottom:14px}
+.card-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border-light)}
+.card-head h3{font-family:var(--fh);font-size:14px;font-weight:600;letter-spacing:.4px}
+.card-head .actions{display:flex;gap:6px}
+.card-body{padding:14px 16px}
+.chart-w{padding:12px;height:190px}
+/* TABLE */
+.tbl-wrap{overflow-x:auto;max-height:400px;overflow-y:auto}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{color:var(--t3);font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;padding:7px 10px;text-align:left;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg-card);z-index:1}
+.tbl td{padding:8px 10px;border-bottom:1px solid var(--border-light);font-size:12px;vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}.tbl tr:hover td{background:var(--bg-hover);cursor:pointer}
+.tbl .mono{font-family:var(--fm);font-size:11px;color:var(--t2)}
+.tbl .acts{display:flex;gap:4px;flex-wrap:wrap}
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:99px;font-size:10px;font-weight:600;letter-spacing:.2px;white-space:nowrap}
+.badge::before{content:'●';font-size:7px}
+.badge-green{background:var(--green-dim);color:var(--green)}.badge-amber{background:var(--amber-dim);color:var(--amber)}
+.badge-red{background:var(--red-dim);color:var(--red)}.badge-cyan{background:var(--cyan-dim);color:var(--cyan)}
+.badge-purple{background:var(--purple-dim);color:var(--purple)}.badge-gray{background:rgba(139,148,158,.1);color:var(--t2)}
+.badge-blue{background:var(--blue-dim);color:var(--blue)}
+/* PROGRESS */
+.pbar-wrap{background:var(--bg-secondary);border-radius:99px;height:5px;overflow:hidden;min-width:60px}
+.pbar-fill{height:100%;border-radius:99px;transition:width .4s}
+/* FORM */
+.frow{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px}
+.fg{display:flex;flex-direction:column;gap:4px;flex:1;min-width:130px}
+.fg label{font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--t2)}
+.fg input,.fg select,.fg textarea{background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--r);color:var(--t1);font-family:var(--fb);font-size:12px;padding:7px 10px;outline:none;transition:border-color .15s}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--cyan)}
+.fg textarea{resize:vertical;min-height:60px}
+.inline-form{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r2);padding:16px;margin-bottom:16px}
+.inline-form h3{font-family:var(--fh);font-size:14px;font-weight:600;color:var(--cyan);margin-bottom:12px}
+/* AI */
+.ai-result{background:var(--bg-deep);border:1px solid rgba(0,200,232,.2);border-radius:var(--r2);padding:14px;margin-top:12px}
+.ai-result-head{display:flex;align-items:center;gap:7px;margin-bottom:8px;color:var(--cyan);font-family:var(--fh);font-size:13px;font-weight:600}
+.ai-result-body{color:var(--t2);font-size:12px;line-height:1.7;white-space:pre-wrap;max-height:300px;overflow-y:auto}
+.ai-spin{display:inline-block;width:13px;height:13px;border:2px solid var(--cyan-dim);border-top-color:var(--cyan);border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* GANTT */
+.gantt-hdr{display:flex;padding:0 0 5px;border-bottom:1px solid var(--border);margin-bottom:3px}
+.gantt-nc{width:180px;flex-shrink:0;font-size:10px;font-weight:700;letter-spacing:.5px;color:var(--t3);text-transform:uppercase;padding:3px 0}
+.gantt-mc{flex:1;display:grid}
+.gantt-ml{text-align:center;font-size:9px;color:var(--t3);font-weight:600;letter-spacing:.4px}
+.gantt-row{display:flex;align-items:center;padding:5px 0;border-bottom:1px solid var(--border-light)}
+.gantt-row:last-child{border-bottom:none}
+.gantt-tn{width:180px;flex-shrink:0}.gantt-tn .tt{font-size:11px;font-weight:500}.gantt-tn .to{font-size:10px;color:var(--t2)}
+.gantt-track{flex:1;position:relative;height:24px}
+.gantt-bar{position:absolute;height:18px;top:3px;border-radius:3px;display:flex;align-items:center;padding:0 6px;font-size:10px;font-weight:600;overflow:hidden;white-space:nowrap;cursor:default}
+.gantt-bar.c-cyan{background:rgba(0,200,232,.22);color:var(--cyan);border:1px solid rgba(0,200,232,.4)}
+.gantt-bar.c-green{background:rgba(63,185,80,.18);color:var(--green);border:1px solid rgba(63,185,80,.35)}
+.gantt-bar.c-amber{background:rgba(232,160,0,.18);color:var(--amber);border:1px solid rgba(232,160,0,.35)}
+.gantt-bar.c-red{background:rgba(248,81,73,.18);color:var(--red);border:1px solid rgba(248,81,73,.35)}
+/* ACTION ITEMS */
+.action-list{list-style:none}
+.action-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border-light);font-size:12px}
+.action-item:last-child{border-bottom:none}
+.action-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+/* TABS (sub) */
+.stabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:16px}
+.stab{padding:8px 16px;cursor:pointer;font-size:12px;font-weight:500;color:var(--t2);border-bottom:2px solid transparent;transition:all .15s}
+.stab:hover{color:var(--t1)}.stab.active{color:var(--cyan);border-bottom-color:var(--cyan)}
+/* EMPTY */
+.empty{text-align:center;padding:32px 16px;color:var(--t3)}
+.empty .ei{font-size:32px;margin-bottom:8px;opacity:.4}.empty p{font-size:12px}
+/* SECTION VIS */
+.ts{display:none}.ts.active{display:block}
+#login-screen.hidden{display:none}
+/* SEARCH BAR */
+.search-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.search-bar input{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);color:var(--t1);font-family:var(--fb);font-size:12px;padding:7px 12px;outline:none;transition:border-color .15s;flex:1;min-width:180px}
+.search-bar input:focus{border-color:var(--cyan)}
+/* DETAIL VIEW */
+.detail-header{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r2);padding:16px;margin-bottom:16px}
+.detail-header h2{font-family:var(--fh);font-size:18px;font-weight:700;margin-bottom:6px}
+.detail-meta{display:flex;gap:16px;flex-wrap:wrap}
+.detail-meta span{font-size:11px;color:var(--t2)}
+.detail-meta strong{color:var(--t1);font-size:12px}
+.detail-tabs-content{display:none}.detail-tabs-content.active{display:block}
+/* FILTER ROW */
+.filter-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.filter-row select{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);color:var(--t1);font-size:12px;padding:6px 10px;outline:none;transition:border-color .15s}
+.filter-row select:focus{border-color:var(--cyan)}
+/* RESPONSIVE */
+@media(max-width:500px){
+  :root{--sw:52px}
+  .sb-logo .txt,.sb-user,.nav-item span,.nav-badge{display:none}
+  .nav-item{justify-content:center}
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .g2,.g3{grid-template-columns:1fr}
+  .pb{padding:12px}
+  .ph{padding:12px 12px 0}
+}
+@media(max-width:750px) and (min-width:501px){
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .g2,.g3{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ CONFIG ══ -->
+
+<div class="overlay" id="cfg-overlay">
+  <div class="modal">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px">
+      <div style="width:34px;height:34px;background:var(--cyan);border-radius:8px;display:grid;place-items:center;font-size:17px">⚡</div>
+      <div style="font-family:var(--fh);font-size:20px;font-weight:700;letter-spacing:1px">SP<span style="color:var(--cyan)">M</span>P</div>
+    </div>
+    <p style="font-size:12px;color:var(--t2);margin-bottom:16px">Smart Project Management Platform — 초기 설정</p>
+    <div class="cfg-tabs">
+      <div class="cfg-tab active" onclick="cfgTab('demo')">🚀 데모 모드</div>
+      <div class="cfg-tab" onclick="cfgTab('fb')">🔥 Firebase 연동</div>
+    </div>
+    <div class="cfg-pane active" id="cp-demo">
+      <div class="demo-badge">DEMO MODE</div>
+      <p style="font-size:12px;color:var(--t2);margin-bottom:14px">본 데모 버전은 클라이언트 시연 및 테스트용 앱이므로 브라우저 localStorage로 데이터를 저장합니다.</p>
+      <label>이름</label><input id="dn" value="Jackson">
+      <label>회사명</label><input id="dc" value="AI중공업">
+      <label>Claude API Key <small style="color:var(--t3)">(아티팩트 내 불필요)</small></label>
+      <input type="password" id="dk" placeholder="sk-ant-...">
+      <div style="margin-top:18px"><button class="btn btn-primary btn-full" onclick="startDemo()">🚀 데모 모드로 시작</button></div>
+    </div>
+    <div class="cfg-pane" id="cp-fb">
+      <label>API Key</label><input id="fb-k" placeholder="AIzaSy...">
+      <label>Auth Domain</label><input id="fb-a" placeholder="app.firebaseapp.com">
+      <label>Project ID</label><input id="fb-p" placeholder="your-project-id">
+      <label>Messaging Sender ID</label><input id="fb-m" placeholder="123456789">
+      <label>App ID</label><input id="fb-i" placeholder="1:123:web:abc">
+      <label>Claude API Key</label><input type="password" id="fb-cl" placeholder="sk-ant-...">
+      <div style="margin-top:18px"><button class="btn btn-primary btn-full" onclick="startFB()">🔥 Firebase 연동 시작</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ AI MODAL ══ -->
+
+<div class="overlay hidden" id="ai-modal">
+  <div class="modal" style="width:600px">
+    <h2>🤖 AI 초안 생성</h2>
+    <p class="sub" id="ai-sub"></p>
+    <div id="ai-form"></div>
+    <div id="ai-out"></div>
+    <div class="divider"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px">
+      <button class="btn btn-secondary" onclick="closeModal('ai-modal')">닫기</button>
+      <button class="btn btn-primary" id="ai-btn" onclick="runAI()">✨ AI 생성</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ DOC SUBMIT MODAL ══ -->
+
+<div class="overlay hidden" id="doc-submit-modal">
+  <div class="modal" style="width:560px">
+    <h2>📤 문서 제출</h2>
+    <p class="sub">발주/수주된 프로젝트 & 품목을 선택하고 문서를 제출합니다.</p>
+    <label>프로젝트</label>
+    <select id="ds-proj" onchange="updateDsItems()"></select>
+    <label>품목/항목</label>
+    <select id="ds-item"></select>
+    <label>문서 종류</label>
+    <select id="ds-type"><option>설계도면</option><option>사양서</option><option>재료인증서</option><option>품질계획서</option><option>절차서</option><option>검사성적서</option><option>시공도면</option><option>계산서</option><option>시험성적서</option></select>
+    <div style="display:flex;gap:10px">
+      <div style="flex:1"><label>리비전</label><input id="ds-rev" placeholder="Rev.A"></div>
+      <div style="flex:1"><label>수신처 이메일</label><input id="ds-email" placeholder="client@company.com" type="email"></div>
+    </div>
+    <label>비고/설명</label>
+    <textarea id="ds-note" placeholder="제출 사유 또는 변경 내용을 기재하세요..."></textarea>
+    <label>첨부 파일 (선택)</label>
+    <input type="file" id="ds-file" accept=".pdf,.dwg,.xlsx,.docx,.png,.jpg" style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);color:var(--t1);padding:6px;width:100%">
+    <div style="margin-top:6px;font-size:11px;color:var(--t3)">※ 이메일 자동 발송은 실제 배포 시 EmailJS 또는 백엔드 연동으로 활성화됩니다. 현재 데모에서는 메일 앱이 열립니다.</div>
+    <div class="divider"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px">
+      <button class="btn btn-secondary" onclick="closeModal('doc-submit-modal')">취소</button>
+      <button class="btn btn-primary" onclick="submitDoc()">📤 제출 (메일 발송)</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ GENERIC MODAL ══ -->
+
+<div class="overlay hidden" id="gen-modal">
+  <div class="modal">
+    <h2 id="gm-title"></h2>
+    <p class="sub" id="gm-sub"></p>
+    <div id="gm-body"></div>
+    <div class="divider"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px">
+      <button class="btn btn-secondary" onclick="closeModal('gen-modal')">취소</button>
+      <button class="btn btn-primary" id="gm-save">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CTA MODAL ══ -->
+
+<div class="overlay hidden" id="cta-modal">
+  <div class="modal" style="width:480px">
+    <h2>📞 도입 문의</h2>
+    <p class="sub">Smart Project Management Platform 도입에 관심 있으신가요? 무료 데모 및 맞춤 견적을 제공합니다.</p>
+    <label>회사명</label><input id="ct-co" placeholder="회사명을 입력하세요">
+    <label>담당자명</label><input id="ct-nm" placeholder="홍길동">
+    <label>이메일</label><input id="ct-em" type="email" placeholder="contact@company.com">
+    <label>연락처</label><input id="ct-ph" placeholder="010-0000-0000">
+    <label>문의 내용</label>
+    <textarea id="ct-msg" placeholder="도입 목적, 회사 규모, 필요 기능 등을 간략히 작성해주세요..."></textarea>
+    <div style="margin-top:6px;font-size:11px;color:var(--t3)">※ 제출 시 메일 앱이 열립니다.</div>
+    <div class="divider"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px">
+      <button class="btn btn-secondary" onclick="closeModal('cta-modal')">닫기</button>
+      <button class="btn btn-primary" onclick="sendCTA()">📧 문의 보내기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ LOGIN ══ -->
+
+<div id="login-screen" class="hidden">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="icon">⚡</div>
+      <h1>SP<span>MP</span></h1>
+      <p>Smart Project Management Platform</p>
+    </div>
+    <div class="login-card">
+      <div class="mode-pill">
+        <button class="active" id="lt-btn" onclick="setLM('login')">로그인</button>
+        <button id="su-btn" onclick="setLM('signup')">회원가입</button>
+      </div>
+      <div id="l-err" class="login-err"></div>
+      <label>이메일</label><input type="email" id="l-email" placeholder="name@company.com" style="margin-bottom:8px">
+      <label>비밀번호</label><input type="password" id="l-pw" placeholder="••••••••" style="margin-bottom:18px">
+      <button class="btn btn-primary btn-full" id="l-sub" onclick="doLogin()">로그인</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ APP ══ -->
+
+<div id="app" class="hidden">
+  <nav id="sidebar">
+    <div class="sb-logo">
+      <div class="icon">⚡</div>
+      <div class="txt">SPMP<small>Project Mgmt</small></div>
+    </div>
+    <div class="sb-user">
+      <div class="name" id="sb-name">Jackson</div>
+      <div class="role" id="sb-co">AI중공업 · PM팀</div>
+      <div class="mode-badge demo" id="sb-mode">DEMO</div>
+    </div>
+    <div class="sb-nav">
+      <div class="nav-sec">Main</div>
+      <div class="nav-item active" onclick="nav('dashboard')"><span class="ni">📊</span><span>대시보드</span></div>
+      <div class="nav-item" onclick="nav('qpo')"><span class="ni">💰</span><span>견적/발주 관리</span><span class="nav-badge" id="nb-qpo">0</span></div>
+      <div class="nav-item" onclick="nav('proj')"><span class="ni">🏗️</span><span>프로젝트/품목</span></div>
+      <div class="nav-item" onclick="nav('docs')"><span class="ni">📁</span><span>문서관리</span><span class="nav-badge" id="nb-docs">0</span></div>
+      <div class="nav-item" onclick="nav('ncr')"><span class="ni">🔧</span><span>품질/NCR</span><span class="nav-badge" id="nb-ncr">0</span></div>
+    </div>
+    <div class="sb-foot">
+      <div class="nav-item" onclick="openModal('cta-modal')"><span class="ni">📞</span><span>도입 문의</span></div>
+      <div class="nav-item" onclick="doLogout()"><span class="ni">🚪</span><span>로그아웃</span></div>
+    </div>
+  </nav>
+
+  <div id="main">
+    <!-- ── DASHBOARD ── -->
+    <div class="ts active" id="ts-dashboard">
+      <div class="ph">
+        <div class="ph-row">
+          <div><h1>대시보드</h1><p>전체 프로젝트 현황 요약 및 주요 Action 사항</p></div>
+          <div style="display:flex;gap:8px">
+            <select id="db-pf" onchange="renderDashboard()" style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);color:var(--t1);font-size:12px;padding:6px 10px;outline:none">
+              <option value="">전체 프로젝트</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="pb">
+        <div class="kpi-grid">
+          <div class="kpi c-cyan"><div class="kpi-lbl">진행중 프로젝트</div><div class="kpi-val" id="kpi-p">0</div><div class="kpi-sub">활성 건수</div></div>
+          <div class="kpi c-amber"><div class="kpi-lbl">이번달 발주</div><div class="kpi-val" id="kpi-o">0</div><div class="kpi-sub">건 · <span id="kpi-ov">0</span>억</div></div>
+          <div class="kpi c-red"><div class="kpi-lbl">미결 NCR</div><div class="kpi-val" id="kpi-n">0</div><div class="kpi-sub">처리 대기</div></div>
+          <div class="kpi c-blue"><div class="kpi-lbl">미승인 문서</div><div class="kpi-val" id="kpi-d">0</div><div class="kpi-sub">검토 필요</div></div>
+        </div>
+        <div class="g2">
+          <div class="card"><div class="card-head"><h3>📈 월별 프로젝트 진행률</h3></div><div class="chart-w"><canvas id="ch-monthly"></canvas></div></div>
+          <div class="card"><div class="card-head"><h3>🥧 품목 상태 분포</h3></div><div class="chart-w"><canvas id="ch-pie"></canvas></div></div>
+        </div>
+        <div class="g2">
+          <div class="card"><div class="card-head"><h3>💰 프로젝트별 계약/발주 현황 (억원)</h3></div><div class="chart-w"><canvas id="ch-budget"></canvas></div></div>
+          <div class="card"><div class="card-head"><h3>⚡ 주요 Action 사항</h3></div>
+            <div class="card-body" style="max-height:200px;overflow-y:auto"><ul class="action-list" id="action-list"></ul></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>🏗️ 프로젝트 현황 요약</h3><button class="btn btn-secondary btn-sm" onclick="nav('proj')">전체 보기 →</button></div>
+          <div class="tbl-wrap"><table class="tbl"><thead><tr><th>프로젝트</th><th>발주처</th><th>PM</th><th>상태</th><th>진행률</th><th>계약금액</th><th>종료일</th></tr></thead>
+          <tbody id="db-proj-body"></tbody></table></div>
+        </div>
+      </div>
+    </div>
+
+```
+<!-- ── 견적/발주 ── -->
+<div class="ts" id="ts-qpo">
+  <div class="ph">
+    <div class="ph-row">
+      <div><h1>견적 / 발주 관리</h1><p>프로젝트별 견적 요청 및 발주(PO) 현황</p></div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-secondary" onclick="openAddQuote()">+ 견적 등록</button>
+        <button class="btn btn-primary" onclick="openAiQuote()">🤖 AI 견적생성</button>
+      </div>
+    </div>
+  </div>
+  <div class="pb">
+    <div class="stabs">
+      <div class="stab active" onclick="qpoTab('quote')">견적 목록</div>
+      <div class="stab" onclick="qpoTab('order')">발주(PO) 목록</div>
+    </div>
+    <!-- 견적 -->
+    <div id="qpo-quote">
+      <div class="filter-row">
+        <select id="qf-proj" onchange="renderQuotes()" style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);color:var(--t1);font-size:12px;padding:6px 10px;outline:none"><option value="">전체 프로젝트</option></select>
+        <select id="qf-item" onchange="renderQuotes()" style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);color:var(--t1);font-size:12px;padding:6px 10px;outline:none"><option value="">전체 품목</option></select>
+        <select id="qf-stat" onchange="renderQuotes()" style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);color:var(--t1);font-size:12px;padding:6px 10px;outline:none"><option value="">전체 상태</option><option>확정</option><option>검토중</option><option>반려</option><option>접수</option></select>
+        <button class="btn btn-secondary btn-sm" onclick="exportCSV('quotes')">📥 Excel</button>
+      </div>
+      <div class="card"><div class="card-head"><h3>견적 목록</h3><span id="q-cnt" style="font-size:11px;color:var(--t2)"></span></div>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>견적번호</th><th>프로젝트</th><th>품목</th><th>협력업체</th><th>견적금액</th><th>상태</th><th>견적일</th><th>유효기간</th><th>액션</th></tr></thead>
+      <tbody id="quote-body"></tbody></table></div></div>
+    </div>
+    <!-- 발주 -->
+    <div id="qpo-order" style="display:none">
+      <div class="filter-row">
+        <select id="of-proj" onchange="renderOrders()" style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);color:var(--t1);font-size:12px;padding:6px 10px;outline:none"><option value="">전체 프로젝트</option></select>
+        <select id="of-stat" onchange="renderOrders()" style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);color:var(--t1);font-size:12px;padding:6px 10px;outline:none"><option value="">전체 상태</option><option>진행중</option><option>계약중</option><option>완료</option><option>지연</option></select>
+        <button class="btn btn-secondary btn-sm" onclick="exportCSV('orders')">📥 Excel</button>
+      </div>
+      <div class="card"><div class="card-head"><h3>발주(PO) 목록</h3><span id="o-cnt" style="font-size:11px;color:var(--t2)"></span></div>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>PO번호</th><th>프로젝트</th><th>품목</th><th>협력업체</th><th>발주금액</th><th>진행률</th><th>상태</th><th>발주일</th><th>납기일</th></tr></thead>
+      <tbody id="order-body"></tbody></table></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── 프로젝트/품목 ── -->
+<div class="ts" id="ts-proj">
+  <!-- 프로젝트 목록 뷰 -->
+  <div id="pv-list">
+    <div class="ph"><div class="ph-row"><div><h1>프로젝트 / 품목 관리</h1><p>프로젝트 클릭 → 품목별 상세 현황 확인</p></div></div></div>
+    <div class="pb">
+      <div class="kpi-grid">
+        <div class="kpi c-cyan"><div class="kpi-lbl">전체 프로젝트</div><div class="kpi-val" id="pv-kpi1">0</div></div>
+        <div class="kpi c-green"><div class="kpi-lbl">완료</div><div class="kpi-val" id="pv-kpi2">0</div></div>
+        <div class="kpi c-amber"><div class="kpi-lbl">진행중</div><div class="kpi-val" id="pv-kpi3">0</div></div>
+        <div class="kpi c-red"><div class="kpi-lbl">지연</div><div class="kpi-val" id="pv-kpi4">0</div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>프로젝트 목록</h3><span style="font-size:11px;color:var(--t2)">행을 클릭하면 품목 상세로 이동합니다</span></div>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>프로젝트 ID</th><th>프로젝트명</th><th>발주처</th><th>PM</th><th>상태</th><th>진행률</th><th>계약금액</th><th>시작일</th><th>종료일</th></tr></thead>
+        <tbody id="proj-list-body"></tbody></table></div>
+      </div>
+      <!-- Gantt -->
+      <div class="card"><div class="card-head"><h3>📅 프로젝트 간트 차트</h3></div>
+      <div class="card-body" style="overflow-x:auto"><div id="gantt-proj"></div></div></div>
+    </div>
+  </div>
+  <!-- 프로젝트 상세 뷰 -->
+  <div id="pv-detail" style="display:none">
+    <div class="ph"><div class="ph-row"><div><h1 id="pd-title">프로젝트 상세</h1><p id="pd-sub"></p></div>
+      <button class="btn btn-secondary btn-sm" onclick="backToProj()">← 목록으로</button>
+    </div></div>
+    <div class="pb">
+      <div id="pd-meta" class="detail-header"></div>
+      <div class="card">
+        <div class="card-head"><h3>품목/항목 목록</h3><span style="font-size:11px;color:var(--t2)">행 클릭 → 품목 상세</span></div>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>품목 코드</th><th>품목 유형</th><th>협력업체</th><th>상태</th><th>공정 진행률</th><th>발주금액</th><th>미결NCR</th><th>미승인 문서</th></tr></thead>
+        <tbody id="item-list-body"></tbody></table></div>
+      </div>
+    </div>
+  </div>
+  <!-- 품목 상세 뷰 -->
+  <div id="pv-item" style="display:none">
+    <div class="ph"><div class="ph-row"><div><h1 id="pi-title">품목 상세</h1><p id="pi-sub"></p></div>
+      <button class="btn btn-secondary btn-sm" onclick="backToProjDetail()">← 프로젝트로</button>
+    </div></div>
+    <div class="pb">
+      <div id="pi-meta" class="detail-header"></div>
+      <div class="stabs">
+        <div class="stab active" onclick="itemTab('proc')">⚙️ 공정/일정</div>
+        <div class="stab" onclick="itemTab('docs')">📁 문서</div>
+        <div class="stab" onclick="itemTab('ncr')">🔧 품질/NCR</div>
+        <div class="stab" onclick="itemTab('qpo')">💰 견적/발주</div>
+      </div>
+      <div id="it-proc"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>마일스톤</th><th>담당자</th><th>상태</th><th>진행률</th><th>시작일</th><th>종료일</th></tr></thead><tbody id="it-proc-body"></tbody></table></div></div>
+      <div id="it-docs" style="display:none"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>문서명</th><th>종류</th><th>Rev</th><th>제출일</th><th>회신일</th><th>상태</th></tr></thead><tbody id="it-docs-body"></tbody></table></div></div>
+      <div id="it-ncr" style="display:none"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>NCR번호</th><th>불량내용</th><th>심각도</th><th>상태</th><th>등록일</th></tr></thead><tbody id="it-ncr-body"></tbody></table></div></div>
+      <div id="it-qpo" style="display:none"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>구분</th><th>번호</th><th>협력업체</th><th>금액</th><th>상태</th><th>일자</th></tr></thead><tbody id="it-qpo-body"></tbody></table></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── 문서관리 ── -->
+<div class="ts" id="ts-docs">
+  <div class="ph">
+    <div class="ph-row">
+      <div><h1>문서 관리</h1><p>프로젝트 & 품목별 문서 현황 (제출일·회신일·승인현황)</p></div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-primary" onclick="openDocSubmit()">📤 문서 제출</button>
+        <button class="btn btn-secondary btn-sm" onclick="exportCSV('documents')">📥 Excel</button>
+      </div>
+    </div>
+  </div>
+  <div class="pb">
+    <div class="filter-row">
+      <select id="df-proj" onchange="renderDocs()" style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);color:var(--t1);font-size:12px;padding:6px 10px;outline:none"><option value="">전체 프로젝트</option></select>
+      <select id="df-item" onchange="renderDocs()" style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);color:var(--t1);font-size:12px;padding:6px 10px;outline:none"><option value="">전체 품목</option></select>
+      <select id="df-type" onchange="renderDocs()" style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);color:var(--t1);font-size:12px;padding:6px 10px;outline:none"><option value="">전체 종류</option></select>
+      <select id="df-stat" onchange="renderDocs()" style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);color:var(--t1);font-size:12px;padding:6px 10px;outline:none"><option value="">전체 상태</option><option>승인</option><option>검토중</option><option>반려</option><option>보류</option></select>
+    </div>
+    <div class="card"><div class="card-head"><h3>문서 목록</h3><span id="d-cnt" style="font-size:11px;color:var(--t2)"></span></div>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>문서번호</th><th>프로젝트</th><th>품목</th><th>문서명</th><th>종류</th><th>Rev</th><th>제출일</th><th>회신일</th><th>제출자</th><th>상태</th><th>액션</th></tr></thead>
+    <tbody id="doc-body"></tbody></table></div></div>
+  </div>
+</div>
+
+<!-- ── NCR ── -->
+<div class="ts" id="ts-ncr">
+  <div class="ph">
+    <div class="ph-row">
+      <div><h1>품질 / NCR 관리</h1><p>부적합 등록 및 품목별 이력 검색 (Lessons & Learned)</p></div>
+      <button class="btn btn-primary" onclick="openAddNcr()">+ NCR 등록</button>
+    </div>
+  </div>
+  <div class="pb">
+    <div class="stabs">
+      <div class="stab active" onclick="ncrTab('list')">NCR 목록</div>
+      <div class="stab" onclick="ncrTab('search')">🔍 품목별 이력 검색</div>
+    </div>
+    <!-- NCR LIST -->
+    <div id="ncr-list-view">
+      <div class="filter-row">
+        <select id="nf-proj" onchange="renderNCRs()" style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);color:var(--t1);font-size:12px;padding:6px 10px;outline:none"><option value="">전체 프로젝트</option></select>
+        <select id="nf-sev" onchange="renderNCRs()" style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);color:var(--t1);font-size:12px;padding:6px 10px;outline:none"><option value="">전체 심각도</option><option>심각</option><option>보통</option><option>경미</option></select>
+        <select id="nf-stat" onchange="renderNCRs()" style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);color:var(--t1);font-size:12px;padding:6px 10px;outline:none"><option value="">전체 상태</option><option>미결</option><option>조치중</option><option>완료</option></select>
+        <button class="btn btn-secondary btn-sm" onclick="exportCSV('ncrs')">📥 Excel</button>
+      </div>
+      <div class="card"><div class="card-head"><h3>NCR 목록</h3><span id="n-cnt" style="font-size:11px;color:var(--t2)"></span></div>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>NCR번호</th><th>프로젝트</th><th>품목유형</th><th>불량내용</th><th>심각도</th><th>상태</th><th>등록일</th><th>액션</th></tr></thead>
+      <tbody id="ncr-body"></tbody></table></div></div>
+    </div>
+    <!-- NCR SEARCH -->
+    <div id="ncr-search-view" style="display:none">
+      <div class="inline-form">
+        <h3>🔍 품목/항목별 전체 이력 검색</h3>
+        <p style="font-size:12px;color:var(--t2);margin-bottom:12px">품목 유형을 선택하면 모든 프로젝트에서 해당 품목의 부적합 이력을 조회합니다.</p>
+        <div class="frow">
+          <div class="fg"><label>품목 유형</label>
+            <select id="ns-type">
+              <option value="">-- 선택 --</option>
+              <option>배관</option><option>전기자재</option><option>건설</option><option>운전</option>
+              <option>계장</option><option>기계설비</option><option>HVAC</option><option>보온보냉</option>
+              <option>도장</option><option>토건</option>
+            </select>
+          </div>
+          <div class="fg"><label>키워드 (선택)</label><input id="ns-kw" placeholder="예: 용접, 치수, 균열..."></div>
+          <div class="fg" style="justify-content:flex-end">
+            <button class="btn btn-primary" onclick="searchNCR()">🔍 검색</button>
+          </div>
+        </div>
+      </div>
+      <div id="ncr-search-result"></div>
+    </div>
+  </div>
+</div>
+```
+
+  </div><!-- /main -->
+
+  <!-- CTA floating -->
+
+<button class="cta-float" onclick="openModal('cta-modal')">📞 도입 문의하기</button>
+
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════
+const S = {
+  mode:'demo', user:null, config:{}, db:null, auth:null,
+  data:{projects:[],items:[],quotes:[],orders:[],processes:[],documents:[],ncrs:[]},
+  charts:{}, currentProj:null, currentItem:null
+};
+
+// ══════════════════════════════════════════════
+// SAMPLE DATA GENERATION
+// ══════════════════════════════════════════════
+function rDate(from,to){
+  const f=new Date(from),t=new Date(to);
+  return new Date(f.getTime()+Math.random()*(t.getTime()-f.getTime())).toISOString().split('T')[0];
+}
+function rInt(a,b){return Math.floor(Math.random()*(b-a+1))+a}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
+
+function seedData(){
+  const projects=[
+    {id:'PRJ-A',name:'삼성전자 평택 3기 유틸리티',client:'삼성전자(주)',pm:'김철수',status:'진행중',contractVal:8500000000,pct:45,start:'2025-09-01',end:'2026-12-31'},
+    {id:'PRJ-B',name:'SK하이닉스 이천 냉각시스템',client:'SK하이닉스(주)',pm:'이영희',status:'진행중',contractVal:3200000000,pct:62,start:'2025-11-01',end:'2026-09-30'},
+    {id:'PRJ-C',name:'LG화학 여수 플랜트 증설',client:'LG화학(주)',pm:'박지훈',status:'완료',contractVal:5800000000,pct:100,start:'2025-01-01',end:'2025-12-31'},
+    {id:'PRJ-D',name:'포스코 광양 전로설비',client:'포스코(주)',pm:'최수연',status:'지연',contractVal:2100000000,pct:38,start:'2025-06-01',end:'2026-06-30'},
+    {id:'PRJ-E',name:'한화에너지 당진 발전소',client:'한화에너지(주)',pm:'정민호',status:'대기',contractVal:12000000000,pct:8,start:'2026-03-01',end:'2027-12-31'},
+  ];
+  const itTypes=[
+    {type:'배관',code:'PIP'},{type:'전기자재',code:'ELE'},{type:'건설',code:'CIV'},
+    {type:'운전',code:'OPR'},{type:'계장',code:'INS'},{type:'기계설비',code:'MCH'},
+    {type:'HVAC',code:'HVC'},{type:'보온보냉',code:'INL'},{type:'도장',code:'PAI'},{type:'토건',code:'CIW'}
+  ];
+  const vendors=['삼화정밀(주)','현대중공업','두원공조','한국배관(주)','LS산전','효성중공업','동국S&C','세아제강','포스코건설','대우건설','삼성물산','SK에코플랜트'];
+  const docTypes=['설계도면','사양서','재료인증서','품질계획서','절차서','검사성적서','시공도면','계산서','시험성적서','ITP'];
+  const milestones=['착수회의(KOM)','기본설계 완료','상세설계 완료','자재 발주','제작/시공 착수','중간검사','FAT/현장검사','납품/준공','시운전','최종정산'];
+  const ncrDefs=[
+    '용접부 균열 발견 (VT 검사)',
+    '플랜지 치수 미달 (-1.2mm)',
+    'PE 코팅 두께 미달 (최소 3mm 미만)',
+    '볼트 토크 불량 (규정치 15% 미달)',
+    '용접 비드 외관 불량 (기공 발견)',
+    '재료 인증서 누락 (SA-516)',
+    '수압 시험 누설 발견',
+    '도장 두께 미달 (DFT 100μm 미만)',
+    '배관 정렬 불량 (±5mm 초과)',
+    '전선 절연저항 불량',
+    '계기 캘리브레이션 미실시',
+    '보온재 시공 불량 (이음매 처리)',
+    '치수 오차 초과 (허용공차 외)',
+    '표면 처리 불량 (산화 발생)',
+    '용접사 자격 미확인',
+    '재료 혼용 발생 (P11/P22)',
+    '열처리 기록 누락 (PWHT)',
+    'NDT 결과 불합격 (RT)',
+    '마감 청소 불량 (내부 이물)',
+    '명판 누락 또는 오기재',
+  ];
+  const rcaList=[
+    '용접 작업자 기량 미숙 및 작업 절차 미준수',
+    '공급사 품질 관리 체계 미흡',
+    '자재 입고 검사 절차 부재',
+    '도면 최신 버전 미반영',
+    '작업 환경(온도/습도) 관리 소홀',
+    '감독자 현장 부재 시 작업 진행',
+  ];
+
+  const items=[], quotes=[], orders=[], processes=[], documents=[], ncrs=[];
+  let qc=1,oc=1,pc=1,dc=1,nc=1;
+
+  projects.forEach((proj,pi)=>{
+    const usedTypes=itTypes.slice(0, 7+(pi%4));
+    usedTypes.forEach((it,ii)=>{
+      const iid=`${proj.id}-${it.code}`;
+      const istatus=['발주완료','발주완료','검토중','견적중','대기'][Math.min(ii,4)];
+      const iamt=rInt(50,800)*1000000;
+      items.push({id:iid,projId:proj.id,projName:proj.name,type:it.type,code:it.code,
+        status:istatus,vendor:vendors[(pi*7+ii)%vendors.length],amount:iamt,pct:proj.pct+rInt(-15,15)});
+
+      // 3 quotes each
+      for(let q=0;q<3;q++){
+        const qstat=q===0?'확정':q===1?'검토중':'반려';
+        quotes.push({id:`QT-2026-${String(qc).padStart(4,'0')}`,projId:proj.id,projName:proj.name,
+          itemId:iid,itemType:it.type,vendor:vendors[(qc+q)%vendors.length],
+          amount:rInt(40,900)*1000000,status:qstat,
+          date:rDate('2025-03-01','2026-04-01'),validUntil:rDate('2026-06-01','2026-12-31')});
+        qc++;
+      }
+
+      // 1-2 POs
+      if(['발주완료','검토중'].includes(istatus)){
+        const ostat=istatus==='발주완료'?'진행중':'계약중';
+        orders.push({id:`PO-2026-${String(oc).padStart(4,'0')}`,projId:proj.id,projName:proj.name,
+          itemId:iid,itemType:it.type,vendor:items[items.length-1].vendor,
+          amount:iamt,status:ostat,pct:Math.min(100,proj.pct+rInt(-10,10)),
+          issueDate:rDate('2025-06-01','2026-02-01'),dueDate:rDate('2026-04-01','2027-06-01')});
+        oc++;
+      }
+
+      // 4-6 milestones
+      for(let m=0;m<5+(ii%2);m++){
+        const mpct=Math.max(0,Math.min(100,proj.pct-(m*15)+rInt(-10,10)));
+        processes.push({id:`PR-${String(pc).padStart(4,'0')}`,projId:proj.id,projName:proj.name,
+          itemId:iid,itemType:it.type,milestone:milestones[m%milestones.length],
+          owner:['김철수','이영희','박지훈','최수연','정민호'][pc%5],
+          status:mpct>=100?'완료':mpct>0?'진행중':'대기',pct:mpct,
+          start:rDate('2025-01-01','2026-01-01'),end:rDate('2026-01-01','2027-06-01')});
+        pc++;
+      }
+
+      // 4-6 docs
+      const nDocs=4+(ii%3);
+      for(let d=0;d<nDocs;d++){
+        const dstat=['승인','검토중','반려','보류'][dc%4];
+        documents.push({id:`DOC-${String(dc).padStart(4,'0')}`,projId:proj.id,projName:proj.name,
+          itemId:iid,itemType:it.type,
+          name:`${it.type} ${docTypes[d%docTypes.length]}`,type:docTypes[d%docTypes.length],
+          rev:['Rev.A','Rev.B','Rev.C','Rev.0','Rev.1'][dc%5],
+          submitDate:rDate('2025-03-01','2026-04-01'),
+          replyDate:dc%3!==0?rDate('2026-01-01','2026-05-15'):null,
+          status:dstat,submitter:['김철수','이영희','박지훈','최수연'][dc%4]});
+        dc++;
+      }
+
+      // NCRs (every 2nd item)
+      if(ii%2===0){
+        const nsev=['심각','보통','경미'][nc%3];
+        const nstat=['미결','조치중','완료'][nc%3];
+        ncrs.push({id:`NCR-2026-${String(nc).padStart(4,'0')}`,projId:proj.id,projName:proj.name,
+          itemId:iid,itemType:it.type,
+          defect:ncrDefs[nc%ncrDefs.length],severity:nsev,status:nstat,
+          date:rDate('2025-06-01','2026-04-15'),
+          action:nstat!=='미결'?'현장 재시공 후 재검사 완료':'',
+          rootCause:nstat==='완료'?rcaList[nc%rcaList.length]:''});
+        nc++;
+      }
+    });
+  });
+
+  return {projects,items,quotes,orders,processes,documents,ncrs};
+}
+
+// ══════════════════════════════════════════════
+// CONFIG / MODE
+// ══════════════════════════════════════════════
+function cfgTab(t){
+  document.querySelectorAll('.cfg-tab').forEach((el,i)=>el.classList.toggle('active',(i===0&&t==='demo')||(i===1&&t==='fb')));
+  document.getElementById('cp-demo').classList.toggle('active',t==='demo');
+  document.getElementById('cp-fb').classList.toggle('active',t==='fb');
+}
+function startDemo(){
+  S.mode='demo';S.user={name:v('dn')||'User',company:v('dc')||'회사명'};
+  S.config.claudeApiKey=v('dk');
+  const saved=localStorage.getItem('spmp_data');
+  if(saved){try{S.data=JSON.parse(saved)}catch(e){S.data=seedData()}}else{S.data=seedData()}
+  save();
+  document.getElementById('cfg-overlay').classList.add('hidden');
+  showApp();
+}
+function startFB(){alert('Firebase 연동은 API Key 등 설정 후 사용 가능합니다.\n데모 모드로 먼저 시작하세요.')}
+function save(){if(S.mode==='demo')localStorage.setItem('spmp_data',JSON.stringify(S.data))}
+
+// ══════════════════════════════════════════════
+// AUTH
+// ══════════════════════════════════════════════
+let lmode='login';
+function setLM(m){lmode=m;document.getElementById('lt-btn').classList.toggle('active',m==='login');document.getElementById('su-btn').classList.toggle('active',m==='signup');document.getElementById('l-sub').textContent=m==='login'?'로그인':'회원가입'}
+function doLogin(){const e=v('l-email'),p=v('l-pw');if(!e||!p){showErr('이메일과 비밀번호를 입력하세요.');return}showApp()}
+function showErr(m){const el=document.getElementById('l-err');el.textContent=m;el.style.display='block';setTimeout(()=>el.style.display='none',4000)}
+function doLogout(){document.getElementById('app').classList.add('hidden');document.getElementById('login-screen').classList.remove('hidden')}
+
+function showApp(){
+  document.getElementById('app').classList.remove('hidden');
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('sb-name').textContent=S.user?.name||'User';
+  document.getElementById('sb-co').textContent=(S.user?.company||'')+' · PM팀';
+  document.getElementById('sb-mode').textContent=S.mode==='demo'?'DEMO':'LIVE';
+  document.getElementById('sb-mode').className='mode-badge '+S.mode;
+  initApp();
+}
+
+// ══════════════════════════════════════════════
+// APP INIT
+// ══════════════════════════════════════════════
+function initApp(){
+  populateFilters();
+  updateNavBadges();
+  renderDashboard();
+  renderProjList();
+  renderQuotes();
+  renderOrders();
+  renderDocs();
+  renderNCRs();
+}
+
+function populateFilters(){
+  const ps=S.data.projects;
+  const itSet=[...new Set(S.data.items.map(i=>i.type))];
+  const dtSet=[...new Set(S.data.documents.map(d=>d.type))];
+  // dashboard
+  const dbpf=document.getElementById('db-pf');
+  dbpf.innerHTML='<option value="">전체 프로젝트</option>'+ps.map(p=>`<option value="${p.id}">${p.id}: ${p.name.slice(0,20)}</option>`).join('');
+  // quote filters
+  ['qf-proj','of-proj','nf-proj','df-proj'].forEach(id=>{
+    const el=document.getElementById(id);if(!el)return;
+    el.innerHTML='<option value="">전체 프로젝트</option>'+ps.map(p=>`<option value="${p.id}">${p.id}: ${p.name.slice(0,20)}</option>`).join('');
+  });
+  ['qf-item','df-item'].forEach(id=>{
+    const el=document.getElementById(id);if(!el)return;
+    el.innerHTML='<option value="">전체 품목</option>'+itSet.map(t=>`<option>${t}</option>`).join('');
+  });
+  const dft=document.getElementById('df-type');
+  if(dft)dft.innerHTML='<option value="">전체 종류</option>'+dtSet.map(t=>`<option>${t}</option>`).join('');
+  // doc submit modal
+  const dsp=document.getElementById('ds-proj');
+  if(dsp){dsp.innerHTML='<option value="">프로젝트 선택</option>'+ps.filter(p=>p.status!=='대기').map(p=>`<option value="${p.id}">${p.id}: ${p.name.slice(0,24)}</option>`).join('');updateDsItems();}
+}
+
+function updateDsItems(){
+  const pid=v('ds-proj');
+  const el=document.getElementById('ds-item');if(!el)return;
+  const its=S.data.items.filter(i=>!pid||i.projId===pid);
+  el.innerHTML='<option value="">품목 선택</option>'+its.map(i=>`<option value="${i.id}">${i.type} (${i.id})</option>`).join('');
+}
+
+function updateNavBadges(){
+  const openNcr=S.data.ncrs.filter(n=>n.status!=='완료').length;
+  const pendingDoc=S.data.documents.filter(d=>d.status==='검토중').length;
+  const pendingQ=S.data.quotes.filter(q=>q.status==='검토중').length;
+  setText('nb-ncr',openNcr||'');setText('nb-docs',pendingDoc||'');setText('nb-qpo',pendingQ||'');
+}
+
+// ══════════════════════════════════════════════
+// NAV
+// ══════════════════════════════════════════════
+function nav(t){
+  document.querySelectorAll('.ts').forEach(el=>el.classList.remove('active'));
+  document.getElementById('ts-'+t).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
+  const tabs=['dashboard','qpo','proj','docs','ncr'];
+  const idx=tabs.indexOf(t);
+  document.querySelectorAll('.nav-item')[idx]?.classList.add('active');
+  if(t==='dashboard')initCharts();
+}
+
+// ══════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════
+function renderDashboard(){
+  const pf=v('db-pf');
+  const prjs=pf?S.data.projects.filter(p=>p.id===pf):S.data.projects;
+  const pids=new Set(prjs.map(p=>p.id));
+  const its=S.data.items.filter(i=>pids.has(i.projId));
+  const ords=S.data.orders.filter(o=>pids.has(o.projId));
+  const ncrs=S.data.ncrs.filter(n=>pids.has(n.projId));
+  const docs=S.data.documents.filter(d=>pids.has(d.projId));
+  const now=new Date();
+  const thisMonth=ords.filter(o=>new Date(o.issueDate).getMonth()===now.getMonth());
+  const thisMonthAmt=thisMonth.reduce((a,o)=>a+o.amount,0);
+  const openNcr=ncrs.filter(n=>n.status!=='완료').length;
+  const pendingDoc=docs.filter(d=>d.status==='검토중').length;
+  setText('kpi-p',prjs.filter(p=>p.status==='진행중').length);
+  setText('kpi-o',thisMonth.length);
+  setText('kpi-ov',(thisMonthAmt/100000000).toFixed(1));
+  setText('kpi-n',openNcr);setText('kpi-d',pendingDoc);
+  // action list
+  const al=document.getElementById('action-list');
+  const actions=[];
+  S.data.processes.filter(p=>pids.has(p.projId)&&p.status==='지연').slice(0,5).forEach(p=>actions.push({color:'var(--red)',text:`[지연] ${p.projId} ${p.itemType} — ${p.milestone}`}));
+  ncrs.filter(n=>n.status==='미결').slice(0,5).forEach(n=>actions.push({color:'var(--amber)',text:`[NCR 미결] ${n.projId} ${n.itemType} — ${n.defect.slice(0,30)}...`}));
+  docs.filter(d=>d.status==='검토중').slice(0,4).forEach(d=>actions.push({color:'var(--blue)',text:`[문서 검토중] ${d.projId} ${d.itemType} — ${d.name}`}));
+  al.innerHTML=actions.length?actions.map(a=>`<li class="action-item"><div class="action-dot" style="background:${a.color}"></div><span>${a.text}</span></li>`).join(''):'<li class="action-item" style="color:var(--t3)">⚡ 조치 필요 사항이 없습니다</li>';
+  // proj summary table
+  const pb=document.getElementById('db-proj-body');
+  pb.innerHTML=prjs.map(p=>`<tr onclick="openProjDetail('${p.id}');nav('proj')">
+    <td><strong>${p.name.slice(0,22)}</strong></td><td>${p.client}</td><td>${p.pm}</td>
+    <td>${statusBadge(p.status)}</td>
+    <td><div style="display:flex;align-items:center;gap:7px"><div class="pbar-wrap" style="width:70px"><div class="pbar-fill" style="width:${p.pct}%;background:${pColor(p.pct)}"></div></div><span class="mono">${p.pct}%</span></div></td>
+    <td class="mono" style="color:var(--green)">₩${(p.contractVal/100000000).toFixed(0)}억</td>
+    <td class="mono">${p.end}</td></tr>`).join('');
+  initCharts();
+}
+
+// ══════════════════════════════════════════════
+// CHARTS
+// ══════════════════════════════════════════════
+function initCharts(){
+  const pf=v('db-pf');
+  const prjs=pf?S.data.projects.filter(p=>p.id===pf):S.data.projects;
+  const pids=new Set(prjs.map(p=>p.id));
+  const its=S.data.items.filter(i=>pids.has(i.projId));
+  Object.values(S.charts).forEach(c=>{try{c.destroy()}catch(e){}});
+  S.charts={};
+  // monthly progress (6 months simulated per project)
+  const c1=document.getElementById('ch-monthly');if(!c1)return;
+  const months=['1월','2월','3월','4월','5월','6월'];
+  const colors=['rgba(0,200,232,.7)','rgba(63,185,80,.7)','rgba(232,160,0,.7)','rgba(248,81,73,.7)','rgba(163,113,247,.7)'];
+  const datasets=prjs.slice(0,5).map((p,i)=>({
+    label:p.id,data:months.map((_,mi)=>Math.max(0,Math.min(100,p.pct-(5-mi)*8+rInt(-3,3)))),
+    backgroundColor:colors[i],borderColor:colors[i].replace('.7','.9'),borderWidth:1,borderRadius:2
+  }));
+  S.charts.monthly=new Chart(c1,{type:'bar',data:{labels:months,datasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#8b949e',font:{size:10}},position:'top'}},scales:{x:{ticks:{color:'#8b949e'},grid:{color:'#1e242c'}},y:{ticks:{color:'#8b949e'},grid:{color:'#1e242c'},min:0,max:100}}}});
+  // status pie
+  const c2=document.getElementById('ch-pie');if(!c2)return;
+  const stMap={'발주완료':0,'검토중':0,'견적중':0,'대기':0,'완료':0};
+  its.forEach(i=>{if(stMap[i.status]!==undefined)stMap[i.status]++});
+  S.charts.pie=new Chart(c2,{type:'doughnut',data:{labels:Object.keys(stMap),datasets:[{data:Object.values(stMap),backgroundColor:['rgba(0,200,232,.6)','rgba(232,160,0,.6)','rgba(163,113,247,.6)','rgba(139,148,158,.4)','rgba(63,185,80,.6)'],borderColor:'var(--bg-card)',borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#8b949e',font:{size:10},padding:8}}}}});
+  // budget vs actual
+  const c3=document.getElementById('ch-budget');if(!c3)return;
+  S.charts.budget=new Chart(c3,{type:'bar',data:{labels:prjs.map(p=>p.id),datasets:[
+    {label:'계약금액(억)',data:prjs.map(p=>(p.contractVal/100000000).toFixed(1)),backgroundColor:'rgba(0,200,232,.4)',borderColor:'rgba(0,200,232,.8)',borderWidth:1,borderRadius:2},
+    {label:'발주금액(억)',data:prjs.map(p=>{const tot=S.data.orders.filter(o=>o.projId===p.id).reduce((a,o)=>a+o.amount,0);return(tot/100000000).toFixed(1)}),backgroundColor:'rgba(63,185,80,.4)',borderColor:'rgba(63,185,80,.8)',borderWidth:1,borderRadius:2}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#8b949e',font:{size:10}}}},scales:{x:{ticks:{color:'#8b949e'},grid:{color:'#1e242c'}},y:{ticks:{color:'#8b949e'},grid:{color:'#1e242c'}}}}});
+}
+
+// ══════════════════════════════════════════════
+// QUOTE / ORDER
+// ══════════════════════════════════════════════
+function qpoTab(t){
+  document.querySelectorAll('#ts-qpo .stab').forEach((el,i)=>el.classList.toggle('active',(i===0&&t==='quote')||(i===1&&t==='order')));
+  document.getElementById('qpo-quote').style.display=t==='quote'?'block':'none';
+  document.getElementById('qpo-order').style.display=t==='order'?'block':'none';
+}
+function renderQuotes(){
+  const pfv=v('qf-proj'),ift=v('qf-item'),st=v('qf-stat');
+  let data=S.data.quotes;
+  if(pfv)data=data.filter(q=>q.projId===pfv);
+  if(ift)data=data.filter(q=>q.itemType===ift);
+  if(st)data=data.filter(q=>q.status===st);
+  setText('q-cnt',`총 ${data.length}건`);
+  document.getElementById('quote-body').innerHTML=data.map(q=>`<tr>
+    <td class="mono">${q.id}</td><td>${q.projId}</td><td><span class="badge badge-cyan">${q.itemType}</span></td>
+    <td>${q.vendor}</td><td class="mono" style="color:var(--green)">₩${fmtAmt(q.amount)}</td>
+    <td>${qsBadge(q.status)}</td><td class="mono">${q.date}</td><td class="mono">${q.validUntil}</td>
+    <td class="acts"><button class="btn btn-danger btn-sm" onclick="delQ('${q.id}',event)">삭제</button></td></tr>`).join('')||emptyRow(9);
+}
+function renderOrders(){
+  const pfv=v('of-proj'),st=v('of-stat');
+  let data=S.data.orders;
+  if(pfv)data=data.filter(o=>o.projId===pfv);
+  if(st)data=data.filter(o=>o.status===st);
+  setText('o-cnt',`총 ${data.length}건`);
+  document.getElementById('order-body').innerHTML=data.map(o=>`<tr>
+    <td class="mono">${o.id}</td><td>${o.projId}</td><td><span class="badge badge-cyan">${o.itemType}</span></td>
+    <td>${o.vendor}</td><td class="mono" style="color:var(--green)">₩${fmtAmt(o.amount)}</td>
+    <td><div style="display:flex;align-items:center;gap:7px"><div class="pbar-wrap" style="width:60px"><div class="pbar-fill" style="width:${o.pct}%;background:${pColor(o.pct)}"></div></div><span class="mono">${o.pct}%</span></div></td>
+    <td>${statusBadge(o.status)}</td><td class="mono">${o.issueDate}</td><td class="mono">${o.dueDate}</td></tr>`).join('')||emptyRow(9);
+}
+function delQ(id,e){e.stopPropagation();if(!confirm('삭제?'))return;S.data.quotes=S.data.quotes.filter(q=>q.id!==id);save();renderQuotes();renderDashboard()}
+function openAddQuote(){
+  setGM('견적 등록','새 견적을 등록합니다.',`
+    <div class="frow"><div class="fg" style="flex:2"><label>프로젝트</label><select id="aq-p">${S.data.projects.map(p=>`<option value="${p.id}">${p.id}: ${p.name.slice(0,20)}</option>`).join('')}</select></div>
+    <div class="fg"><label>품목 유형</label><select id="aq-it"><option>배관</option><option>전기자재</option><option>건설</option><option>운전</option><option>계장</option><option>기계설비</option><option>HVAC</option></select></div></div>
+    <div class="frow"><div class="fg"><label>협력업체</label><input id="aq-v" placeholder="삼화정밀(주)"></div><div class="fg"><label>견적금액(원)</label><input type="number" id="aq-a" placeholder="150000000"></div></div>
+    <div class="frow"><div class="fg"><label>상태</label><select id="aq-s"><option>접수</option><option>검토중</option><option>확정</option><option>반려</option></select></div>
+    <div class="fg"><label>견적일</label><input type="date" id="aq-d" value="${today()}"></div>
+    <div class="fg"><label>유효기간</label><input type="date" id="aq-vd"></div></div>`,
+  ()=>{
+    const pid=v('aq-p'),it=v('aq-it');
+    const item=S.data.items.find(i=>i.projId===pid&&i.type===it);
+    const nq={id:`QT-2026-${String(S.data.quotes.length+1).padStart(4,'0')}`,projId:pid,projName:S.data.projects.find(p=>p.id===pid)?.name||'',itemId:item?.id||pid+'-'+it,itemType:it,vendor:v('aq-v'),amount:parseInt(v('aq-a'))||0,status:v('aq-s'),date:v('aq-d'),validUntil:v('aq-vd')};
+    S.data.quotes.push(nq);save();renderQuotes();renderDashboard();closeModal('gen-modal');
+  });
+}
+function openAiQuote(){
+  S._aiType='quote';
+  document.getElementById('ai-sub').textContent='프로젝트/품목 정보를 입력하면 AI가 견적 초안을 생성합니다.';
+  document.getElementById('ai-form').innerHTML=`
+    <div class="frow"><div class="fg" style="flex:2"><label>프로젝트명</label><input id="ai-pn" placeholder="삼성전자 평택 3기 유틸리티"></div><div class="fg"><label>품목</label><input id="ai-it" placeholder="배관"></div></div>
+    <div class="fg" style="margin-top:8px"><label>작업 범위</label><textarea id="ai-sc" placeholder="ASME B31.3 배관 설계 및 제작&#10;재질: ASTM A106 Gr.B&#10;납기: 16주"></textarea></div>
+
+```
+<div class="frow" style="margin-top:8px"><div class="fg"><label>납기</label><input id="ai-dl" placeholder="16주"></div><div class="fg"><label>예산(원)</label><input type="number" id="ai-bd" placeholder="200000000"></div></div>`;
+```
+
+document.getElementById(‘ai-out’).innerHTML=’’;
+openModal(‘ai-modal’);
+}
+
+// ══════════════════════════════════════════════
+// PROJECTS
+// ══════════════════════════════════════════════
+function renderProjList(){
+const ps=S.data.projects;
+setText(‘pv-kpi1’,ps.length);setText(‘pv-kpi2’,ps.filter(p=>p.status===‘완료’).length);
+setText(‘pv-kpi3’,ps.filter(p=>p.status===‘진행중’).length);setText(‘pv-kpi4’,ps.filter(p=>p.status===‘지연’).length);
+document.getElementById(‘proj-list-body’).innerHTML=ps.map(p=>`<tr onclick="openProjDetail('${p.id}')"> <td class="mono">${p.id}</td><td><strong>${p.name}</strong></td><td>${p.client}</td><td>${p.pm}</td> <td>${statusBadge(p.status)}</td> <td><div style="display:flex;align-items:center;gap:7px"><div class="pbar-wrap" style="width:70px"><div class="pbar-fill" style="width:${p.pct}%;background:${pColor(p.pct)}"></div></div><span class="mono">${p.pct}%</span></div></td> <td class="mono" style="color:var(--green)">₩${(p.contractVal/100000000).toFixed(0)}억</td> <td class="mono">${p.start}</td><td class="mono">${p.end}</td></tr>`).join(’’);
+renderProjGantt(ps);
+}
+function renderProjGantt(ps){
+const container=document.getElementById(‘gantt-proj’);
+const withDates=ps.filter(p=>p.start&&p.end);
+if(!withDates.length){container.innerHTML=’<div class="empty"><p>일정 데이터 없음</p></div>’;return}
+const dates=withDates.flatMap(p=>[new Date(p.start),new Date(p.end)]);
+const minD=new Date(Math.min(…dates));minD.setDate(1);
+const maxD=new Date(Math.max(…dates));maxD.setMonth(maxD.getMonth()+1);maxD.setDate(1);
+const months=[];let cur=new Date(minD);
+while(cur<maxD){months.push(new Date(cur));cur.setMonth(cur.getMonth()+1)}
+const total=(maxD-minD)/86400000;
+const cols=[‘c-cyan’,‘c-green’,‘c-amber’,‘c-red’,‘c-cyan’];
+let html=`<div class="gantt-hdr"><div class="gantt-nc">프로젝트</div><div class="gantt-mc" style="grid-template-columns:repeat(${months.length},1fr)">${months.map(m=>`<div class="gantt-ml">${m.getMonth()+1}월</div>`).join('')}</div></div>`;
+withDates.forEach((p,i)=>{
+const s=Math.max(0,(new Date(p.start)-minD)/86400000),e=Math.min(total,(new Date(p.end)-minD)/86400000);
+const l=(s/total*100).toFixed(1),w=((e-s)/total*100).toFixed(1);
+const col=p.status===‘완료’?‘c-green’:p.status===‘지연’?‘c-red’:cols[i%cols.length];
+html+=`<div class="gantt-row"><div class="gantt-tn"><div class="tt">${p.id}</div><div class="to">${p.name.slice(0,16)}</div></div><div class="gantt-track"><div class="gantt-bar ${col}" style="left:${l}%;width:${w}%">${p.pct}%</div></div></div>`;
+});
+container.innerHTML=html;
+}
+function openProjDetail(pid){
+S.currentProj=pid;
+const p=S.data.projects.find(x=>x.id===pid);if(!p)return;
+document.getElementById(‘pv-list’).style.display=‘none’;
+document.getElementById(‘pv-detail’).style.display=‘block’;
+document.getElementById(‘pv-item’).style.display=‘none’;
+document.getElementById(‘pd-title’).textContent=p.name;
+document.getElementById(‘pd-sub’).textContent=`${p.client} | PM: ${p.pm} | ${p.start} ~ ${p.end}`;
+document.getElementById(‘pd-meta’).innerHTML=`<h2>${p.name}</h2><div class="detail-meta"><span>발주처: <strong>${p.client}</strong></span><span>PM: <strong>${p.pm}</strong></span><span>상태: ${statusBadge(p.status)}</span><span>진행률: <strong>${p.pct}%</strong></span><span>계약금액: <strong style="color:var(--green)">₩${(p.contractVal/100000000).toFixed(0)}억</strong></span><span>기간: <strong>${p.start} ~ ${p.end}</strong></span></div>`;
+const its=S.data.items.filter(i=>i.projId===pid);
+document.getElementById(‘item-list-body’).innerHTML=its.map(it=>{
+const openNcr=S.data.ncrs.filter(n=>n.itemId===it.id&&n.status!==‘완료’).length;
+const pendingDoc=S.data.documents.filter(d=>d.itemId===it.id&&d.status===‘검토중’).length;
+return`<tr onclick="openItemDetail('${it.id}')"> <td class="mono">${it.id}</td><td><strong>${it.type}</strong></td><td>${it.vendor}</td> <td>${itemStBadge(it.status)}</td> <td><div style="display:flex;align-items:center;gap:7px"><div class="pbar-wrap" style="width:70px"><div class="pbar-fill" style="width:${Math.max(0,Math.min(100,it.pct))}%;background:${pColor(it.pct)}"></div></div><span class="mono">${Math.max(0,Math.min(100,it.pct))}%</span></div></td> <td class="mono" style="color:var(--green)">₩${fmtAmt(it.amount)}</td> <td>${openNcr>0?`<span class="badge badge-red">${openNcr}</span>`:'<span class="badge badge-gray">0</span>'}</td> <td>${pendingDoc>0?`<span class="badge badge-amber">${pendingDoc}</span>`:'<span class="badge badge-gray">0</span>'}</td></tr>`;
+}).join(’’)||emptyRow(8);
+}
+function openItemDetail(iid){
+S.currentItem=iid;
+const it=S.data.items.find(x=>x.id===iid);if(!it)return;
+document.getElementById(‘pv-detail’).style.display=‘none’;
+document.getElementById(‘pv-item’).style.display=‘block’;
+document.getElementById(‘pi-title’).textContent=`${it.type} 상세`;
+document.getElementById(‘pi-sub’).textContent=`${it.projName} | 협력업체: ${it.vendor}`;
+document.getElementById(‘pi-meta’).innerHTML=`<h2>${it.projId} — ${it.type}</h2><div class="detail-meta"><span>프로젝트: <strong>${it.projName.slice(0,20)}</strong></span><span>협력업체: <strong>${it.vendor}</strong></span><span>상태: ${itemStBadge(it.status)}</span><span>발주금액: <strong style="color:var(--green)">₩${fmtAmt(it.amount)}</strong></span></div>`;
+renderItemTabs(iid);
+}
+function renderItemTabs(iid){
+const prcs=S.data.processes.filter(p=>p.itemId===iid);
+const docs=S.data.documents.filter(d=>d.itemId===iid);
+const ncrs=S.data.ncrs.filter(n=>n.itemId===iid);
+const qpos=[…S.data.quotes.filter(q=>q.itemId===iid).map(q=>({…q,_t:‘견적’})),…S.data.orders.filter(o=>o.itemId===iid).map(o=>({…o,_t:‘발주’}))];
+document.getElementById(‘it-proc-body’).innerHTML=prcs.map(p=>`<tr><td><strong>${p.milestone}</strong></td><td>${p.owner}</td><td>${statusBadge(p.status)}</td> <td><div style="display:flex;align-items:center;gap:7px"><div class="pbar-wrap" style="width:70px"><div class="pbar-fill" style="width:${p.pct}%;background:${pColor(p.pct)}"></div></div><span class="mono">${p.pct}%</span></div></td> <td class="mono">${p.start}</td><td class="mono">${p.end}</td></tr>`).join(’’)||emptyRow(6);
+document.getElementById(‘it-docs-body’).innerHTML=docs.map(d=>`<tr><td>${d.name}</td><td><span class="badge badge-cyan">${d.type}</span></td><td class="mono">${d.rev}</td><td class="mono">${d.submitDate}</td><td class="mono">${d.replyDate||'-'}</td><td>${docStBadge(d.status)}</td></tr>`).join(’’)||emptyRow(6);
+document.getElementById(‘it-ncr-body’).innerHTML=ncrs.map(n=>`<tr><td class="mono">${n.id}</td><td>${n.defect.slice(0,40)}</td><td>${sevBadge(n.severity)}</td><td>${ncrStBadge(n.status)}</td><td class="mono">${n.date}</td></tr>`).join(’’)||emptyRow(5);
+document.getElementById(‘it-qpo-body’).innerHTML=qpos.map(q=>`<tr><td><span class="badge ${q._t==='견적'?'badge-cyan':'badge-green'}">${q._t}</span></td><td class="mono">${q.id}</td><td>${q.vendor}</td><td class="mono" style="color:var(--green)">₩${fmtAmt(q.amount)}</td><td>${q._t==='견적'?qsBadge(q.status):statusBadge(q.status)}</td><td class="mono">${q._t==='견적'?q.date:q.issueDate}</td></tr>`).join(’’)||emptyRow(6);
+}
+function itemTab(t){
+[‘proc’,‘docs’,‘ncr’,‘qpo’].forEach(x=>{document.getElementById(‘it-’+x).style.display=x===t?‘block’:‘none’});
+document.querySelectorAll(’#pv-item .stab’).forEach((el,i)=>el.classList.toggle(‘active’,[‘proc’,‘docs’,‘ncr’,‘qpo’][i]===t));
+}
+function backToProj(){document.getElementById(‘pv-list’).style.display=‘block’;document.getElementById(‘pv-detail’).style.display=‘none’;document.getElementById(‘pv-item’).style.display=‘none’}
+function backToProjDetail(){document.getElementById(‘pv-detail’).style.display=‘block’;document.getElementById(‘pv-item’).style.display=‘none’}
+
+// ══════════════════════════════════════════════
+// DOCS
+// ══════════════════════════════════════════════
+function renderDocs(){
+const pf=v(‘df-proj’),it=v(‘df-item’),dt=v(‘df-type’),st=v(‘df-stat’);
+let data=S.data.documents;
+if(pf)data=data.filter(d=>d.projId===pf);
+if(it)data=data.filter(d=>d.itemType===it);
+if(dt)data=data.filter(d=>d.type===dt);
+if(st)data=data.filter(d=>d.status===st);
+setText(‘d-cnt’,`총 ${data.length}건`);
+document.getElementById(‘doc-body’).innerHTML=data.map(d=>`<tr> <td class="mono">${d.id}</td><td>${d.projId}</td><td><span class="badge badge-cyan">${d.itemType}</span></td> <td><strong>${d.name}</strong></td><td>${d.type}</td><td class="mono">${d.rev}</td> <td class="mono">${d.submitDate}</td><td class="mono">${d.replyDate||'—'}</td><td>${d.submitter}</td> <td>${docStBadge(d.status)}</td> <td class="acts"><button class="btn btn-secondary btn-sm" onclick="viewDoc('${d.id}',event)">보기</button></td></tr>`).join(’’)||emptyRow(11);
+}
+function viewDoc(id,e){e.stopPropagation();const d=S.data.documents.find(x=>x.id===id);if(!d)return;
+setGM(‘📄 문서 상세’,`${d.projId} | ${d.itemType}`,` <div style="display:grid;gap:8px"> <div style="display:flex;gap:12px;flex-wrap:wrap"> <div style="flex:1"><div class="kpi-lbl" style="margin-bottom:4px">문서번호</div><div class="mono" style="color:var(--cyan)">${d.id}</div></div> <div style="flex:1"><div class="kpi-lbl" style="margin-bottom:4px">리비전</div><div class="mono">${d.rev}</div></div> <div style="flex:1"><div class="kpi-lbl" style="margin-bottom:4px">상태</div>${docStBadge(d.status)}</div> </div> <div><div class="kpi-lbl" style="margin-bottom:4px">문서명</div><strong>${d.name}</strong></div> <div style="display:flex;gap:12px;flex-wrap:wrap"> <div style="flex:1"><div class="kpi-lbl" style="margin-bottom:4px">제출일</div><div class="mono">${d.submitDate}</div></div> <div style="flex:1"><div class="kpi-lbl" style="margin-bottom:4px">회신일</div><div class="mono">${d.replyDate||'—'}</div></div> <div style="flex:1"><div class="kpi-lbl" style="margin-bottom:4px">제출자</div>${d.submitter}</div> </div> <div style="background:var(--bg-deep);border:1px solid var(--border);border-radius:var(--r);padding:16px;text-align:center;color:var(--t3);font-size:12px"> 🗂️ 파일 뷰어는 Firebase Storage 연동 후 실제 파일을 표시합니다.<br>현재 데모 버전입니다. </div> </div>`,()=>closeModal(‘gen-modal’));
+document.getElementById(‘gm-save’).textContent=‘닫기’;
+}
+function openDocSubmit(){
+populateFilters();
+openModal(‘doc-submit-modal’);
+}
+function submitDoc(){
+const proj=v(‘ds-proj’),item=v(‘ds-item’),type=v(‘ds-type’),rev=v(‘ds-rev’),email=v(‘ds-email’),note=v(‘ds-note’);
+if(!proj||!item){alert(‘프로젝트와 품목을 선택하세요.’);return}
+const p=S.data.projects.find(x=>x.id===proj);
+const subject=encodeURIComponent(`[문서제출] ${proj} ${type} ${rev}`);
+const body=encodeURIComponent(`안녕하세요,\n\n${p?.name||proj} 프로젝트 관련 문서를 제출합니다.\n\n[제출 정보]\n- 프로젝트: ${p?.name||proj}\n- 품목: ${item}\n- 문서 종류: ${type}\n- 리비전: ${rev||'-'}\n- 비고: ${note||'-'}\n\n첨부 파일을 확인해 주시기 바랍니다.\n\n감사합니다.`);
+window.location.href=`mailto:${email||''}?subject=${subject}&body=${body}`;
+const nd={id:`DOC-${String(S.data.documents.length+1).padStart(4,'0')}`,projId:proj,projName:p?.name||’’,itemId:item,itemType:S.data.items.find(i=>i.id===item)?.type||’’,name:`${type} ${rev}`,type,rev:rev||‘Rev.A’,submitDate:today(),replyDate:null,status:‘검토중’,submitter:S.user?.name||‘User’};
+S.data.documents.push(nd);save();renderDocs();updateNavBadges();closeModal(‘doc-submit-modal’);
+}
+
+// ══════════════════════════════════════════════
+// NCR
+// ══════════════════════════════════════════════
+function ncrTab(t){
+document.querySelectorAll(’#ts-ncr .stab’).forEach((el,i)=>el.classList.toggle(‘active’,(i===0&&t===‘list’)||(i===1&&t===‘search’)));
+document.getElementById(‘ncr-list-view’).style.display=t===‘list’?‘block’:‘none’;
+document.getElementById(‘ncr-search-view’).style.display=t===‘search’?‘block’:‘none’;
+}
+function renderNCRs(){
+const pf=v(‘nf-proj’),sv=v(‘nf-sev’),st=v(‘nf-stat’);
+let data=S.data.ncrs;
+if(pf)data=data.filter(n=>n.projId===pf);
+if(sv)data=data.filter(n=>n.severity===sv);
+if(st)data=data.filter(n=>n.status===st);
+setText(‘n-cnt’,`총 ${data.length}건`);
+document.getElementById(‘ncr-body’).innerHTML=data.map(n=>`<tr> <td class="mono">${n.id}</td><td>${n.projId}</td><td><span class="badge badge-cyan">${n.itemType}</span></td> <td style="max-width:220px">${n.defect.slice(0,45)}</td> <td>${sevBadge(n.severity)}</td><td>${ncrStBadge(n.status)}</td><td class="mono">${n.date}</td> <td class="acts"> <button class="btn btn-amber btn-sm" onclick="openNcrAI('${n.id}',event)">🤖 대책</button> <button class="btn btn-danger btn-sm" onclick="delNCR('${n.id}',event)">삭제</button> </td></tr>`).join(’’)||emptyRow(8);
+updateNavBadges();
+}
+function searchNCR(){
+const type=v(‘ns-type’),kw=v(‘ns-kw’).toLowerCase();
+if(!type){alert(‘품목 유형을 선택하세요.’);return}
+let data=S.data.ncrs.filter(n=>n.itemType===type);
+if(kw)data=data.filter(n=>n.defect.toLowerCase().includes(kw)||n.action.toLowerCase().includes(kw)||n.rootCause.toLowerCase().includes(kw));
+const res=document.getElementById(‘ncr-search-result’);
+if(!data.length){res.innerHTML=`<div class="card"><div class="card-body"><div class="empty"><div class="ei">🔍</div><p>"${type}" 품목의 NCR 이력이 없습니다.</p></div></div></div>`;return}
+res.innerHTML=`<div class="card"> <div class="card-head"><h3>🔍 "${type}" 품목 전체 이력 — ${data.length}건 발견</h3> <button class="btn btn-secondary btn-sm" onclick="exportNcrSearch('${type}')">📥 Excel 다운로드</button></div> <div class="tbl-wrap"><table class="tbl"><thead><tr><th>NCR번호</th><th>프로젝트</th><th>불량내용</th><th>심각도</th><th>상태</th><th>등록일</th><th>조치내용</th><th>근본원인</th></tr></thead> <tbody>${data.map(n=>`<tr>
+<td class="mono">${n.id}</td><td>${n.projId}</td><td>${n.defect}</td>
+<td>${sevBadge(n.severity)}</td><td>${ncrStBadge(n.status)}</td><td class="mono">${n.date}</td>
+<td style="max-width:180px;font-size:11px;color:var(--t2)">${n.action||’—’}</td>
+<td style="max-width:180px;font-size:11px;color:var(--t2)">${n.rootCause||’—’}</td></tr>`).join('')} </tbody></table></div></div>`;
+}
+function exportNcrSearch(type){
+const data=S.data.ncrs.filter(n=>n.itemType===type);
+exportData(data,`NCR_이력_${type}`);
+}
+function openAddNcr(){
+setGM(‘NCR 등록’,‘부적합 보고서를 등록합니다.’,` <div class="frow"><div class="fg"><label>프로젝트</label><select id="an-p">${S.data.projects.map(p=>`<option value="${p.id}">${p.id}: ${p.name.slice(0,18)}</option>`).join('')}</select></div> <div class="fg"><label>품목 유형</label><select id="an-it"><option>배관</option><option>전기자재</option><option>건설</option><option>운전</option><option>계장</option><option>기계설비</option><option>HVAC</option><option>보온보냉</option><option>도장</option></select></div></div> <div class="fg" style="margin-top:8px"><label>불량 내용</label><textarea id="an-df" placeholder="발견된 부적합 내용을 상세히 기술하세요..."></textarea></div> <div class="frow" style="margin-top:8px"><div class="fg"><label>심각도</label><select id="an-sv"><option>심각</option><option>보통</option><option>경미</option></select></div> <div class="fg"><label>상태</label><select id="an-st"><option>미결</option><option>조치중</option></select></div> <div class="fg"><label>등록일</label><input type="date" id="an-dt" value="${today()}"></div></div>`,
+()=>{
+const pid=v(‘an-p’);
+const nn={id:`NCR-2026-${String(S.data.ncrs.length+1).padStart(4,'0')}`,projId:pid,projName:S.data.projects.find(p=>p.id===pid)?.name||’’,itemId:’’,itemType:v(‘an-it’),defect:v(‘an-df’),severity:v(‘an-sv’),status:v(‘an-st’),date:v(‘an-dt’),action:’’,rootCause:’’};
+if(!nn.defect){alert(‘불량 내용을 입력하세요.’);return}
+S.data.ncrs.push(nn);save();renderNCRs();closeModal(‘gen-modal’);
+});
+}
+function openNcrAI(id,e){e.stopPropagation();
+const n=S.data.ncrs.find(x=>x.id===id);if(!n)return;
+S._aiType=‘ncr’;S._aiTarget=id;
+document.getElementById(‘ai-sub’).textContent=`${n.id} — AI 재발방지 대책 생성`;
+document.getElementById(‘ai-form’).innerHTML=`<div class="fg"><label>불량 내용 (수정 가능)</label><textarea id="ai-nd" rows="3">${n.defect}</textarea></div> <div class="frow" style="margin-top:8px"><div class="fg"><label>프로젝트</label><input id="ai-np" value="${n.projId}" readonly></div><div class="fg"><label>품목</label><input id="ai-ni" value="${n.itemType}" readonly></div><div class="fg"><label>심각도</label><input id="ai-ns" value="${n.severity}" readonly></div></div>`;
+document.getElementById(‘ai-out’).innerHTML=’’;openModal(‘ai-modal’);
+}
+function delNCR(id,e){e.stopPropagation();if(!confirm(‘삭제?’))return;S.data.ncrs=S.data.ncrs.filter(n=>n.id!==id);save();renderNCRs()}
+
+// ══════════════════════════════════════════════
+// AI
+// ══════════════════════════════════════════════
+async function runAI(){
+const btn=document.getElementById(‘ai-btn’);btn.disabled=true;btn.innerHTML=’<span class="ai-spin"></span> 생성중…’;
+document.getElementById(‘ai-out’).innerHTML=`<div class="ai-result"><div class="ai-result-head"><span class="ai-spin"></span> Claude AI 분석 중...</div></div>`;
+let prompt=’’;
+if(S._aiType===‘quote’){
+prompt=`발전설비 조달 전문가로서 다음 견적서 초안을 작성하세요.\n프로젝트: ${v('ai-pn')}\n품목: ${v('ai-it')}\n범위: ${v('ai-sc')}\n납기: ${v('ai-dl')}\n예산: ${v('ai-bd')?'₩'+parseInt(v('ai-bd')).toLocaleString():'미정'}\n\n[형식]\n1. 견적 개요\n2. 공급 범위 (항목/수량/단가)\n3. 합계금액\n4. 납기 마일스톤\n5. 특이사항\n6. 유효기간\n\n한국어, 금액은 원화(₩) 표기.`;
+} else if(S._aiType===‘ncr’){
+prompt=`산업플랜트 품질관리 전문가로서 다음 NCR에 대한 재발방지 대책을 작성하세요.\n프로젝트: ${v('ai-np')}\n품목: ${v('ai-ni')}\n심각도: ${v('ai-ns')}\n불량내용: ${v('ai-nd')}\n\n[형식]\n1. 직접원인 분석\n2. 근본원인 (왜-왜 3단계)\n3. 즉각 시정조치\n4. 재발방지 대책\n   - 기술적 대책\n   - 관리적/프로세스 대책\n   - 교육/훈련 대책\n5. 효과성 검증방법\n6. 완료기한\n\nASME, ISO 9001 기준 적용, 전문적으로 작성.`;
+}
+const res=await callClaude(prompt);
+if(res){
+document.getElementById(‘ai-out’).innerHTML=`<div class="ai-result"><div class="ai-result-head">✨ AI 생성 완료</div><div class="ai-result-body">${escH(res)}</div>${S._aiType==='ncr'?`<div style="margin-top:10px"><button class="btn btn-amber btn-sm" onclick="saveNcrAction(\`${escA(res)}\`)">💾 대책 저장</button></div>`:''}${S._aiType==='quote'?`<div style="margin-top:10px"><button class="btn btn-green btn-sm" onclick="saveAiQuote(\`${escA(res)}\`)">💾 견적 저장</button></div>`:''}</div>`;
+} else {
+document.getElementById(‘ai-out’).innerHTML=`<div class="ai-result"><div class="ai-result-head" style="color:var(--red)">⚠️ API 오류</div><div class="ai-result-body" style="color:var(--t2)">Claude API Key를 확인하거나 아티팩트 내에서 실행하세요.</div></div>`;
+}
+btn.disabled=false;btn.innerHTML=‘✨ AI 생성’;
+}
+async function callClaude(prompt){
+try{
+const h={‘Content-Type’:‘application/json’};
+if(S.config?.claudeApiKey){h[‘x-api-key’]=S.config.claudeApiKey;h[‘anthropic-version’]=‘2023-06-01’}
+const r=await fetch(‘https://api.anthropic.com/v1/messages’,{method:‘POST’,headers:h,body:JSON.stringify({model:‘claude-sonnet-4-20250514’,max_tokens:1500,messages:[{role:‘user’,content:prompt}]})});
+const d=await r.json();if(d.error)return null;return d.content?.[0]?.text||null;
+}catch(e){return null}
+}
+function saveNcrAction(txt){const n=S.data.ncrs.find(x=>x.id===S._aiTarget);if(n){n.action=txt.slice(0,500);n.status=‘조치중’}save();renderNCRs();alert(‘저장됐습니다.’)}
+function saveAiQuote(txt){
+const nq={id:`QT-2026-${String(S.data.quotes.length+1).padStart(4,'0')}`,projId:v(‘ai-pn’).split(’ ‘)[0]||‘PRJ-A’,projName:v(‘ai-pn’),itemId:’’,itemType:v(‘ai-it’),vendor:‘AI생성’,amount:0,status:‘AI생성’,date:today(),validUntil:’’,_content:txt};
+S.data.quotes.push(nq);save();renderQuotes();alert(‘저장됐습니다.’);
+}
+
+// ══════════════════════════════════════════════
+// EXPORT CSV
+// ══════════════════════════════════════════════
+function exportCSV(type){exportData(S.data[type],type)}
+function exportData(rows,name){
+if(!rows||!rows.length){alert(‘데이터가 없습니다.’);return}
+const keys=Object.keys(rows[0]);
+const csv=[keys.join(’,’),…rows.map(r=>keys.map(k=>`"${String(r[k]||'').replace(/"/g,'""')}"`).join(’,’))].join(’\n’);
+const blob=new Blob([’\uFEFF’+csv],{type:‘text/csv;charset=utf-8’});
+const a=document.createElement(‘a’);a.href=URL.createObjectURL(blob);a.download=`${name}_${today()}.csv`;a.click();
+}
+
+// ══════════════════════════════════════════════
+// CTA
+// ══════════════════════════════════════════════
+function sendCTA(){
+const co=v(‘ct-co’),nm=v(‘ct-nm’),em=v(‘ct-em’),ph=v(‘ct-ph’),msg=v(‘ct-msg’);
+const sub=encodeURIComponent(’[SPMP 도입 문의] ’+co);
+const body=encodeURIComponent(`회사명: ${co}\n담당자: ${nm}\n이메일: ${em}\n연락처: ${ph}\n\n문의내용:\n${msg}`);
+window.location.href=`mailto:yy4456@hotmail.co.kr?subject=${sub}&body=${body}`;
+closeModal(‘cta-modal’);
+}
+
+// ══════════════════════════════════════════════
+// MODALS / HELPERS
+// ══════════════════════════════════════════════
+function openModal(id){document.getElementById(id).classList.remove(‘hidden’)}
+function closeModal(id){document.getElementById(id).classList.add(‘hidden’)}
+function setGM(t,s,b,cb){
+document.getElementById(‘gm-title’).textContent=t;
+document.getElementById(‘gm-sub’).textContent=s||’’;
+document.getElementById(‘gm-body’).innerHTML=b||’’;
+document.getElementById(‘gm-save’).onclick=cb||null;
+document.getElementById(‘gm-save’).style.display=cb?‘inline-flex’:‘none’;
+openModal(‘gen-modal’);
+}
+function v(id){const el=document.getElementById(id);return el?el.value.trim():’’}
+function setText(id,val){const el=document.getElementById(id);if(el)el.textContent=val}
+function today(){return new Date().toISOString().split(‘T’)[0]}
+function fmtAmt(n){if(!n)return’0’;if(n>=100000000)return(n/100000000).toFixed(1)+‘억’;return(n/1000000).toFixed(0)+‘백만’}
+function pColor(p){return p>=80?‘var(–green)’:p>=50?‘var(–amber)’:‘var(–red)’}
+function escH(s){return String(s).replace(/&/g,’&’).replace(/</g,’<’).replace(/>/g,’>’).replace(/\n/g,’<br>’)}
+function escA(s){return String(s).replace(/`/g,"'").replace(/\\/g,'\\\\').slice(0,600)} function emptyRow(c){return`<tr><td colspan="${c}"><div class="empty"><div class="ei">📋</div><p>데이터 없음</p></div></td></tr>`} function statusBadge(s){const m={진행중:'badge-cyan',완료:'badge-green',지연:'badge-red',대기:'badge-gray',계약중:'badge-amber'};return`<span class="badge ${m[s]||'badge-gray'}">${s}</span>`} function itemStBadge(s){const m={발주완료:'badge-green',검토중:'badge-amber',견적중:'badge-cyan',대기:'badge-gray',완료:'badge-green'};return`<span class="badge ${m[s]||'badge-gray'}">${s}</span>`} function qsBadge(s){const m={확정:'badge-green',검토중:'badge-amber',반려:'badge-red',접수:'badge-cyan','AI생성':'badge-purple'};return`<span class="badge ${m[s]||'badge-gray'}">${s}</span>`} function docStBadge(s){const m={승인:'badge-green',검토중:'badge-amber',반려:'badge-red',보류:'badge-gray'};return`<span class="badge ${m[s]||'badge-gray'}">${s}</span>`} function ncrStBadge(s){const m={미결:'badge-red',조치중:'badge-amber',완료:'badge-green'};return`<span class="badge ${m[s]||'badge-gray'}">${s}</span>`} function sevBadge(s){const m={심각:'badge-red',보통:'badge-amber',경미:'badge-cyan'};return`<span class="badge ${m[s]||'badge-gray'}">${s}</span>`}
+
+// ══════════════════════════════════════════════
+// BOOT
+// ══════════════════════════════════════════════
+window.onload=()=>{
+const today=new Date().toISOString().split(‘T’)[0];
+[‘an-dt’].forEach(id=>{const el=document.getElementById(id);if(el)el.value=today});
+};
+</script>
+
+</body>
+</html>
